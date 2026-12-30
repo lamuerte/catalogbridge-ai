@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CatalogBridge AI — Catálogos PDF a CSV Shopify (Draft) en 24h</title>
+  <meta name="description" content="Convierte catálogos PDF de proveedores en CSV oficial de Shopify (Status=draft, UTF-8 sin BOM) con 0 errores de SKU o precio. Muestra gratis de 5 productos en menos de 24 h." />
+  <style>
+    :root {
+      --bg: #070d19;
+      --surface: #0f172a;
+      --surface-2: #172033;
+      --border: #2a3a54;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --lock: #eab308;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 10%, rgba(14, 165, 233, 0.18), transparent 36%),
+        radial-gradient(circle at 88% 4%, rgba(34, 197, 94, 0.12), transparent 30%),
+        var(--bg);
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+    nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 0;
+      border-bottom: 1px solid rgba(42, 58, 84, 0.55);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .logo { font-weight: 800; font-size: 1.15rem; letter-spacing: -0.02em; }
+    .logo span { color: var(--accent); }
+    .nav-links { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+    .nav-links a { color: var(--muted); text-decoration: none; font-size: 0.9rem; font-weight: 500; }
+    .nav-links a:hover { color: var(--text); }
+    .hero { padding: 56px 0 42px; text-align: center; }
+    .pill {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent);
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+    h1 {
+      margin: 0 auto 14px;
+      max-width: 820px;
+      font-size: clamp(1.9rem, 4vw, 2.95rem);
+      line-height: 1.14;
+      letter-spacing: -0.03em;
+    }
+    .lead {
+      max-width: 680px;
+      margin: 0 auto 28px;
+      color: var(--muted);
+      font-size: 1.06rem;
+    }
+    .cta-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-weight: 700;
+      font-size: 0.94rem;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); color: #082f49; }
+    .btn-primary:hover { background: #7dd3fc; }
+    .btn-ghost { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+    .btn-ghost:hover { border-color: var(--accent); }
+    .btn-ok { background: #16a34a; color: #f0fdf4; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin: 34px 0 10px;
+    }
+    @media (max-width: 720px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+    .stat {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+    }
+    .stat strong { display: block; font-size: 1.2rem; color: var(--accent); }
+    .stat span { color: var(--muted); font-size: 0.82rem; }
+    section { padding: 44px 0; }
+    h2 { margin: 0 0 10px; font-size: 1.55rem; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); margin: 0 0 22px; font-size: 0.96rem; }
+    .card {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+    }
+    .demo-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+    }
+    @media (max-width: 720px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .kpi .l { font-size: 0.78rem; color: var(--muted); }
+    .kpi .v { font-size: 1.45rem; font-weight: 800; margin-top: 2px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin-top: 10px; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); background: rgba(23, 32, 51, 0.75); }
+    code { background: #091122; color: #7dd3fc; padding: 2px 6px; border-radius: 5px; font-size: 0.82rem; }
+    .lock-banner {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      border: 1px solid rgba(234, 179, 8, 0.45);
+      background: rgba(234, 179, 8, 0.1);
+      color: #fef08a;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.9rem;
+    }
+    .pricing {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 820px) { .pricing { grid-template-columns: 1fr; } }
+    .price-card {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+    }
+    .price-card.featured { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.28); }
+    .price-tag { font-size: 1.9rem; font-weight: 800; margin: 10px 0 4px; }
+    .price-alt { color: var(--accent); font-size: 0.9rem; font-weight: 600; margin-bottom: 14px; }
+    .price-card ul { margin: 0 0 18px; padding-left: 18px; color: var(--muted); font-size: 0.9rem; }
+    .price-card li { margin-bottom: 6px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 680px) { .form-grid { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #091122;
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+    textarea { min-height: 92px; resize: vertical; font-family: inherit; }
+    .faq-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 720px) { .faq-grid { grid-template-columns: 1fr; } }
+    .hidden { display: none !important; }
+    footer {
+      border-top: 1px solid rgba(42, 58, 84, 0.55);
+      padding: 26px 0 40px;
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav>
+      <div class="logo">CatalogBridge <span>AI</span></div>
+      <div class="nav-links">
+        <a href="#demo">Demo 5 SKUs</a>
+        <a href="#precios">Precios</a>
+        <a href="#solicitar">Pedir muestra gratis</a>
+        <a href="#garantias">Garantías</a>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <div class="pill">Para agencias y tiendas Shopify · Perú &amp; Global</div>
+      <h1>Convierte catálogos PDF de proveedores en CSV oficial de Shopify (<code>Status=draft</code>) en 24 horas</h1>
+      <p class="lead">
+        Evita errores de SKU, pérdida de ceros iniciales o precios invertidos.
+        Entregamos tu catálogo validado en UTF-8 sin BOM, con filas ambiguas apartadas e informe por página.
+        <strong>Pruébalo primero con una muestra gratis de 5 productos.</strong>
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#solicitar">Pedir muestra gratis (5 SKUs)</a>
+        <a class="btn btn-ghost" href="#demo">Probar validador demo ahora</a>
+      </div>
+      <div class="stats">
+        <div class="stat"><strong>Status=draft</strong><span>Nunca publica sin tu revisión</span></div>
+        <div class="stat"><strong>00105 → OK</strong><span>Ceros iniciales preservados</span></div>
+        <div class="stat"><strong>24 horas</strong><span>Entrega tras confirmar pago</span></div>
+        <div class="stat"><strong>S/ 180 · US$49</strong><span>Yape / Prexpe · PayPal USD</span></div>
+      </div>
+    </header>
+
+    <section id="demo">
+      <h2>Prueba interactiva segura (máximo 5 filas)</h2>
+      <p class="sub">
+        Carga un CSV propio de prueba o usa nuestro catálogo demo con casos trampa (ceros iniciales, duplicados, <code>"Consultar"</code> y monedas mezcladas).
+        La vista pública siempre muestra solo las <strong>primeras 5 filas válidas</strong>; el lote completo se entrega validado tras aprobar la muestra.
+      </p>
+      <div class="card">
+        <div class="demo-controls">
+          <button class="btn btn-primary" id="loadDemoBtn" type="button">Cargar Catálogo Demo (12 SKUs con casos trampa)</button>
+          <label class="btn btn-ghost" style="margin:0; cursor:pointer;">
+            Subir CSV de prueba
+            <input type="file" id="csvFileInput" accept=".csv" class="hidden" />
+          </label>
+          <span id="demoStatus" style="color:var(--muted); font-size:0.86rem;"></span>
+        </div>
+
+        <div id="demoOutput" class="hidden">
+          <div class="kpis">
+            <div class="kpi"><div class="l">Filas analizadas</div><div class="v" id="dTotal">0</div></div>
+            <div class="kpi"><div class="l">Válidas detectadas</div><div class="v" style="color:var(--ok);" id="dValid">0</div></div>
+            <div class="kpi"><div class="l">Ambiguas apartadas</div><div class="v" style="color:var(--warn);" id="dAmb">0</div></div>
+            <div class="kpi"><div class="l">Conciliación</div><div class="v" style="color:var(--accent);" id="dCheck">OK</div></div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>SKU (texto)</th>
+                  <th>Handle Shopify</th>
+                  <th>Título</th>
+                  <th>Precio</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="demoTbody"></tbody>
+            </table>
+          </div>
+
+          <div class="lock-banner">
+            <span id="lockMessage">🔒 El lote completo + informe de excepciones por página está bloqueado en la vista pública.</span>
+            <a class="btn btn-ok" href="#solicitar">Liberar lote completo (S/ 180 / US$49)</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="precios">
+      <h2>Precios simples y transparentes</h2>
+      <p class="sub">Paga solo cuando apruebes tu muestra real de 5 productos. Perú vía <strong>Yape / Prexpe</strong>; internacional vía <strong>PayPal Invoice (USD)</strong>.</p>
+      <div class="pricing">
+        <div class="price-card">
+          <h3>Muestra Gratis</h3>
+          <div class="price-tag">S/ 0</div>
+          <div class="price-alt">US$0 · Sin compromiso</div>
+          <ul>
+            <li>5 productos reales de tu propio PDF</li>
+            <li>CSV UTF-8 sin BOM (<code>Status=draft</code>)</li>
+            <li>Ceros iniciales preservados</li>
+            <li>Entrega en menos de 24 h</li>
+          </ul>
+          <a class="btn btn-ghost" href="#solicitar">Solicitar muestra</a>
+        </div>
+        <div class="price-card featured">
+          <h3>Lote Completo (hasta 50 SKU)</h3>
+          <div class="price-tag">S/ 180</div>
+          <div class="price-alt">o US$49 USD vía PayPal</div>
+          <ul>
+            <li><code>shopify_import_draft.csv</code> listo para importar</li>
+            <li><code>filas_ambiguas.csv</code> con página y motivo</li>
+            <li><code>informe_revision.md</code> conciliado 0-errores</li>
+            <li>1 ajuste de formato gratis dentro de 48 h</li>
+          </ul>
+          <a class="btn btn-primary" href="#solicitar">Pedir este lote</a>
+        </div>
+        <div class="price-card">
+          <h3>Plan Agencia (4 lotes/mes)</h3>
+          <div class="price-tag">S/ 550<span style="font-size:0.95rem;color:var(--muted);">/mes</span></div>
+          <div class="price-alt">o US$149 USD/mes vía PayPal</div>
+          <ul>
+            <li>Hasta 4 catálogos/mes (200 SKU)</li>
+            <li>Prioridad de entrega en 24 h</li>
+            <li>Handles estables por proveedor y SKU</li>
+            <li>Soporte directo en español</li>
+          </ul>
+          <a class="btn btn-ghost" href="#solicitar">Reservar cupo</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="solicitar">
+      <h2>Solicita tu muestra gratis de 5 productos</h2>
+      <p class="sub">Completa estos datos para abrir un correo prellenado hacia <code>ludwigxtlv@gmail.com</code> (adjunta tu PDF de hasta 10 páginas) o copia el texto para enviarlo por WhatsApp.</p>
+      <div class="card">
+        <div class="form-grid">
+          <div>
+            <label for="reqAgency">Agencia o Tienda</label>
+            <input id="reqAgency" placeholder="Ej. Agencia Lima Ecommerce" />
+          </div>
+          <div>
+            <label for="reqContact">Tu correo o WhatsApp</label>
+            <input id="reqContact" placeholder="Ej. hola@tuagencia.com / +51 999..." />
+          </div>
+          <div>
+            <label for="reqCurrency">Moneda del catálogo PDF</label>
+            <select id="reqCurrency">
+              <option value="USD">USD (Dólares)</option>
+              <option value="PEN">PEN (Soles)</option>
+              <option value="EUR">EUR (Euros)</option>
+              <option value="MXN">MXN (Pesos MX)</option>
+              <option value="COP">COP (Pesos CO)</option>
+            </select>
+          </div>
+          <div>
+            <label for="reqRule">Regla de precio del PDF</label>
+            <select id="reqRule">
+              <option value="Por confirmar">Por confirmar (lo valido contigo)</option>
+              <option value="Precio de venta directo">Precio de venta directo</option>
+              <option value="Coste de proveedor (+ margen %)">Coste de proveedor (+ margen %)</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <label for="reqPay">Método de pago preferido (solo si apruebas la muestra)</label>
+          <select id="reqPay">
+            <option value="Yape / Prexpe (Perú - S/ 180)">Yape / Prexpe (Perú — S/ 180)</option>
+            <option value="PayPal Invoice (Internacional - US$49)">PayPal Invoice (Internacional — US$49)</option>
+          </select>
+        </div>
+        <div style="margin-top:12px;">
+          <label for="reqNotes">Comentarios (cantidad aprox. de SKUs, margen si es coste, etc.)</label>
+          <textarea id="reqNotes" placeholder="Ej. Catálogo de 40 SKUs simples, precios en USD con 25% de margen..."></textarea>
+        </div>
+        <div class="cta-row" style="justify-content:flex-start; margin-top:16px;">
+          <a class="btn btn-primary" id="mailtoReqBtn" href="mailto:ludwigxtlv@gmail.com">Enviar solicitud por correo</a>
+          <button class="btn btn-ghost" id="copyReqBtn" type="button">Copiar texto de solicitud</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="garantias">
+      <h2>Garantías anti-error y preguntas frecuentes</h2>
+      <div class="faq-grid">
+        <div class="card">
+          <h3>¿Puedo romper precios en mi tienda en vivo?</h3>
+          <p class="sub" style="margin:0;">No. Todo CSV se entrega con <code>Status=draft</code> y <code>Published=FALSE</code> para que revises antes de publicar. Además, ninguna fila ambigua entra al CSV final.</p>
+        </div>
+        <div class="card">
+          <h3>¿Qué pasa con SKUs tipo <code>00105</code> o duplicados?</h3>
+          <p class="sub" style="margin:0;">Los SKUs se tratan estrictamente como texto (preservando ceros iniciales). Si un SKU aparece duplicado, ambas filas se apartan en <code>filas_ambiguas.csv</code> con su página de origen.</p>
+        </div>
+        <div class="card">
+          <h3>¿Cuándo corre el plazo de entrega de 24 horas?</h3>
+          <p class="sub" style="margin:0;">Después de recibir el pago confirmado (Yape, Prexpe o PayPal Invoice) y tu confirmación escrita de la regla de precio (venta vs. coste) y moneda base de Shopify.</p>
+        </div>
+        <div class="card">
+          <h3>¿Cómo se manejan errores de formato?</h3>
+          <p class="sub" style="margin:0;">Cada lote incluye <strong>1 ronda de ajuste sin costo dentro de 48 h</strong> si Shopify reporta cualquier incidencia atribuible al CSV entregado.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      CatalogBridge AI · Operación desde Perú (Yape / Prexpe / PayPal USD) · Contacto: <a style="color:var(--accent);" href="mailto:ludwigxtlv@gmail.com">ludwigxtlv@gmail.com</a>
+    </footer>
+  </div>
+
+  <script>
+    const DEMO_ROWS = [
+      { sku: "00105", title: "Café Orgánico Chanchamayo 500g", price: "49,90", curr: "USD" },
+      { sku: "00089-XL", title: "Muñequera Elástica Niños", price: "$18.75", curr: "USD" },
+      { sku: "00742", title: "Lámpara Nórdica Diseño", price: "1.250,50", curr: "USD" },
+      { sku: "00310", title: "Termo Acero Inox 1L", price: "US$ 120.00", curr: "USD" },
+      { sku: "00412", title: "Mochila Urbana 20L", price: "65.00", curr: "USD" },
+      { sku: "00412", title: "Mochila Urbana 20L Negro", price: "68.00", curr: "USD" },
+      { sku: "00550", title: "Audífonos Inalámbricos Pro", price: "89,50", curr: "USD" },
+      { sku: "00601", title: "Teclado Mecánico Español", price: "110.00", curr: "USD" },
+      { sku: "00815", title: "Botella Térmica Mini", price: "24.00", curr: "USD" },
+      { sku: "00920", title: "Generador Solar Portátil", price: "Consultar", curr: "USD" },
+      { sku: "00950", title: "Reloj Inteligente Europeo", price: "EUR 35,00", curr: "EUR" },
+      { sku: "00999", title: "=SUM(1+1) Kit Promo", price: "15.00", curr: "USD" }
+    ];
+
+    function esc(v) {
+      return String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function slugHandle(title, sku) {
+      const clean = (s) => String(s || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+      const t = clean(title) || "producto";
+      const s = clean(sku);
+      return s ? `${t}-${s}`.slice(0, 120) : t.slice(0, 120);
+    }
+
+    function parseSimplePrice(raw, expectedCurr, rowCurr) {
+      const text = String(raw || "").trim();
+      const upper = text.toUpperCase();
+      if (!text || /^(CONSULTAR|N\/A|TBD|-+)$/i.test(text)) return null;
+      if ((rowCurr && rowCurr.toUpperCase() !== expectedCurr) || (upper.includes("EUR") && expectedCurr !== "EUR")) return null;
+      const num = text.replace(/US\$|USD|EUR|PEN|S\/|€|\$|\s/gi, "");
+      if (num.includes(",") && num.includes(".")) {
+        const normalized = num.lastIndexOf(",") > num.lastIndexOf(".")
+          ? num.replace(/\./g, "").replace(",", ".")
+          : num.replace(/,/g, "");
+        const n = Number(normalized);
+        return Number.isFinite(n) && n > 0 ? n.toFixed(2) : null;
+      }
+      if (num.includes(",")) {
+        const parts = num.split(",");
+        if (parts.length === 2 && (parts[1].length === 1 || parts[1].length === 2)) {
+          const n = Number(num.replace(",", "."));
+          return Number.isFinite(n) && n > 0 ? n.toFixed(2) : null;
+        }
+        return null;
+      }
+      if (num.includes(".")) {
+        const parts = num.split(".");
+        if (parts.length === 2 && parts[1].length === 3 && parts[0] !== "0") return null;
+      }
+      const n = Number(num);
+      return Number.isFinite(n) && n > 0 ? n.toFixed(2) : null;
+    }
+
+    function evaluateDemo(rows, label) {
+      const skuCount = {};
+      rows.forEach((r) => {
+        const k = String(r.sku || "").trim().toUpperCase();
+        if (k) skuCount[k] = (skuCount[k] || 0) + 1;
+      });
+      const valid = [];
+      let amb = 0;
+      rows.forEach((r) => {
+        const sku = String(r.sku || "").trim();
+        const title = String(r.title || "").trim();
+        const price = parseSimplePrice(r.price, "USD", r.curr || "USD");
+        if (!sku || !title || !price || skuCount[sku.toUpperCase()] > 1 || /^[=+\-@\uff1d]/.test(sku)) {
+          amb += 1;
+          return;
+        }
+        const safeTitle = /^[=+\-@\uff1d]/.test(title) ? "'" + title : title;
+        valid.push({ sku, handle: slugHandle(title, sku), title: safeTitle, price, status: "draft" });
+      });
+
+      document.getElementById("demoStatus").textContent = `${label} analizado (vista pública limitada a 5 filas).`;
+      document.getElementById("demoOutput").classList.remove("hidden");
+      document.getElementById("dTotal").textContent = rows.length;
+      document.getElementById("dValid").textContent = valid.length;
+      document.getElementById("dAmb").textContent = amb;
+      document.getElementById("dCheck").textContent = rows.length === valid.length + amb ? "0 Errores" : "Revisar";
+
+      const preview = valid.slice(0, 5);
+      document.getElementById("demoTbody").innerHTML = preview.map((r) => `
+        <tr>
+          <td><code>${esc(r.sku)}</code></td>
+          <td><code>${esc(r.handle)}</code></td>
+          <td>${esc(r.title)}</td>
+          <td>${esc(r.price)} USD</td>
+          <td><code>draft</code></td>
+        </tr>
+      `).join("") || '<tr><td colspan="5">No se detectaron filas válidas en USD.</td></tr>';
+
+      const hiddenCount = Math.max(valid.length - preview.length, 0);
+      document.getElementById("lockMessage").textContent =
+        `Mostrando ${preview.length} de ${valid.length} filas válidas (${hiddenCount} filas + ${amb} ambiguas con página de origen bloqueadas en esta vista pública).`;
+    }
+
+    document.getElementById("loadDemoBtn").addEventListener("click", () => {
+      evaluateDemo(DEMO_ROWS, "Catálogo Demo");
+    });
+
+    document.getElementById("csvFileInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const text = await file.text();
+      const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (lines.length < 2) {
+        document.getElementById("demoStatus").textContent = "El CSV necesita cabecera y al menos 1 fila.";
+        return;
+      }
+      const sep = lines[0].includes(";") ? ";" : ",";
+      const rows = lines.slice(1).slice(0, 50).map((line) => {
+        const cols = line.split(sep).map((c) => c.trim().replace(/^"|"$/g, ""));
+        return { sku: cols[0] || "", title: cols[1] || "", price: cols[2] || "", curr: cols[3] || "USD" };
+      });
+      evaluateDemo(rows, file.name);
+    });
+
+    function buildRequestText() {
+      const agency = document.getElementById("reqAgency").value.trim() || "(Mi agencia)";
+      const contact = document.getElementById("reqContact").value.trim() || "(Mi contacto)";
+      const curr = document.getElementById("reqCurrency").value;
+      const rule = document.getElementById("reqRule").value;
+      const pay = document.getElementById("reqPay").value;
+      const notes = document.getElementById("reqNotes").value.trim() || "Ninguno";
+      const subject = `Solicitud muestra gratis (5 SKUs) — ${agency}`;
+      const body =
+        `Hola CatalogBridge AI,\n\n` +
+        `Solicito la muestra gratuita de 5 productos en CSV Shopify (Status=draft).\n` +
+        `- Agencia / Tienda: ${agency}\n` +
+        `- Contacto: ${contact}\n` +
+        `- Moneda del PDF: ${curr}\n` +
+        `- Regla de precio: ${rule}\n` +
+        `- Pago preferido (tras aprobar muestra): ${pay}\n` +
+        `- Notas: ${notes}\n\n` +
+        `(Adjuntaré aquí mi catálogo PDF de hasta 10 páginas.)`;
+      return { subject, body };
+    }
+
+    function refreshMailto() {
+      const { subject, body } = buildRequestText();
+      document.getElementById("mailtoReqBtn").href =
+        `mailto:ludwigxtlv@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    }
+
+    ["reqAgency", "reqContact", "reqCurrency", "reqRule", "reqPay", "reqNotes"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", refreshMailto);
+      document.getElementById(id).addEventListener("change", refreshMailto);
+    });
+    refreshMailto();
+
+    document.getElementById("copyReqBtn").addEventListener("click", async () => {
+      const { body } = buildRequestText();
+      await navigator.clipboard.writeText(body);
+      const btn = document.getElementById("copyReqBtn");
+      btn.textContent = "¡Solicitud copiada!";
+      setTimeout(() => { btn.textContent = "Copiar texto de solicitud"; }, 1600);
+    });
+  </script>
+</body>
+</html>
